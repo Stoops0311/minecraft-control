@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft Server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --surface-hover: #1a2745;
+    --border: #0f3460;
+    --green: #4ade80;
+    --green-dim: #166534;
+    --red: #f87171;
+    --red-dim: #991b1b;
+    --amber: #fbbf24;
+    --amber-dim: #92400e;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --accent: #53c28b;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(83, 194, 139, 0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(15, 52, 96, 0.3) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(83, 194, 139, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(83, 194, 139, 0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    margin: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    animation: cardIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .card-header {
+    padding: 2rem 2rem 0;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .card-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--green-dim), var(--accent));
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .card-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: var(--green);
+  }
+
+  .card-header h1 {
+    font-family: 'Silkscreen', cursive;
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+
+  .card-header p {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .status-bar {
+    margin: 1.5rem 2rem;
+    padding: 1rem 1.25rem;
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+
+  .status-dot.running {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
+  }
+
+  .status-dot.starting, .status-dot.stopping, .status-dot.staging {
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .status-dot.terminated, .status-dot.stopped {
+    background: var(--red);
+    box-shadow: 0 0 8px rgba(248, 113, 113, 0.3);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .status-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .status-ip {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 500;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(8px);
+    transition: opacity 0.3s, transform 0.3s;
+    white-space: nowrap;
+  }
+
+  .status-ip.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .status-ip:hover {
+    text-decoration: underline;
+  }
+
+  .actions {
+    padding: 0 2rem 2rem;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, rgba(74, 222, 128, 0.12), rgba(83, 194, 139, 0.06));
+    border-color: var(--green-dim);
+    color: var(--green);
+  }
+
+  .btn-start:hover {
+    background: linear-gradient(135deg, rgba(74, 222, 128, 0.2), rgba(83, 194, 139, 0.1));
+    border-color: var(--green);
+  }
+
+  .btn-stop {
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.1), rgba(248, 113, 113, 0.04));
+    border-color: var(--red-dim);
+    color: var(--red);
+  }
+
+  .btn-stop:hover {
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.18), rgba(248, 113, 113, 0.08));
+    border-color: var(--red);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.85rem;
+    color: var(--text);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .footer {
+    padding: 0 2rem 1.5rem;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div>
+      <h1>Minecraft Server</h1>
+      <p>Fabric 1.20.1</p>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-left">
+      <div class="status-dot" id="dot"></div>
+      <span class="status-label" id="label">Checking...</span>
+    </div>
+    <span class="status-ip" id="ip" onclick="copyIp()"></span>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-start" id="startBtn" onclick="doAction('start')">Start</button>
+    <button class="btn btn-stop" id="stopBtn" onclick="doAction('stop')">Stop</button>
+    <button class="btn" id="refreshBtn" onclick="checkStatus()">Refresh</button>
+  </div>
+
+  <div class="footer">auto-refreshes every 15s</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "https://minecraft-194625474665.asia-south1.run.app";
+const dot = document.getElementById("dot");
+const label = document.getElementById("label");
+const ip = document.getElementById("ip");
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const refreshBtn = document.getElementById("refreshBtn");
+const toast = document.getElementById("toast");
+
+let currentStatus = "";
+let toastTimer;
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+function copyIp() {
+  const addr = ip.textContent;
+  if (!addr) return;
+  navigator.clipboard.writeText(addr).then(() => showToast("Copied to clipboard!"));
+}
+
+function updateUI(status, addr) {
+  currentStatus = status.toLowerCase();
+  dot.className = "status-dot " + currentStatus;
+  label.textContent = status;
+
+  if (addr) {
+    ip.textContent = addr + ":25565";
+    ip.classList.add("visible");
+  } else {
+    ip.classList.remove("visible");
+    ip.textContent = "";
+  }
+
+  const isOn = currentStatus === "running";
+  const isOff = currentStatus === "terminated" || currentStatus === "stopped";
+  const isBusy = currentStatus === "starting" || currentStatus === "stopping" || currentStatus === "staging";
+
+  startBtn.disabled = isOn || isBusy;
+  stopBtn.disabled = isOff || isBusy;
+}
+
+async function checkStatus() {
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "...";
+  try {
+    const res = await fetch(API + "?action=status");
+    const data = await res.json();
+    updateUI(data.status, data.ip);
+  } catch (e) {
+    label.textContent = "Error";
+    dot.className = "status-dot";
+  }
+  refreshBtn.disabled = false;
+  refreshBtn.textContent = "Refresh";
+}
+
+async function doAction(action) {
+  const btn = action === "start" ? startBtn : stopBtn;
+  btn.disabled = true;
+  btn.textContent = "...";
+  try {
+    const res = await fetch(API + "?action=" + action);
+    const data = await res.json();
+    showToast(data.status === "starting" ? "Server starting... ~60s" : data.status === "already running" ? "Already running!" : "Server stopping...");
+    updateUI(data.status === "starting" ? "STAGING" : data.status === "already running" ? "RUNNING" : "STOPPING", data.ip || "");
+  } catch (e) {
+    showToast("Request failed");
+  }
+  btn.textContent = action.charAt(0).toUpperCase() + action.slice(1);
+  setTimeout(checkStatus, 5000);
+}
+
+checkStatus();
+setInterval(checkStatus, 15000);
+</script>
+</body>
+</html>
